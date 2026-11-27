@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NoCustPay\Tests;
 
 use NoCustPay\Payment;
+use NoCustPay\PaymentStatus;
 use PHPUnit\Framework\TestCase;
 
 final class PaymentTest extends TestCase
@@ -67,6 +68,50 @@ final class PaymentTest extends TestCase
 
         self::assertSame([], $payment->metadata());
         self::assertNull($payment->orderReference('whmcs', 'invoice_id'));
+    }
+
+    /**
+     * @dataProvider statuses
+     */
+    public function test_status_checks_match_only_their_own_status(string $status, string $check): void
+    {
+        $payment = Payment::fromArray(['id' => 'p1', 'status' => $status]);
+
+        foreach (self::statusChecks($payment) as $name => $result) {
+            self::assertSame($name === $check, $result, $name);
+        }
+    }
+
+    /**
+     * @return list<array{0: string, 1: string}>
+     */
+    public function statuses(): array
+    {
+        return [
+            [PaymentStatus::PENDING, 'isPending'],
+            [PaymentStatus::PAID, 'isPaid'],
+            [PaymentStatus::OVERPAID, 'isOverpaid'],
+            [PaymentStatus::UNDERPAID, 'isUnderpaid'],
+            [PaymentStatus::EXPIRED, 'isExpired'],
+            [PaymentStatus::CANCELLED, 'isCancelled'],
+            ['refunded', ''],
+            ['', ''],
+        ];
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    private static function statusChecks(Payment $payment): array
+    {
+        return [
+            'isPending' => $payment->isPending(),
+            'isPaid' => $payment->isPaid(),
+            'isOverpaid' => $payment->isOverpaid(),
+            'isUnderpaid' => $payment->isUnderpaid(),
+            'isExpired' => $payment->isExpired(),
+            'isCancelled' => $payment->isCancelled(),
+        ];
     }
 
     /**

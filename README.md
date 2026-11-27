@@ -36,12 +36,11 @@ The API key needs the `payments:write` and `payments:read` permissions.
 
 ## Handle the webhook (IPN)
 
-Verify the signature against the raw request body, find the order the payment belongs to, then let `Confirmation::decide()` say what to do with it.
+Verify the signature against the raw request body, find the order from the payment's metadata, check the amount and currency yourself, then act on the status.
 
 ```php
-use NoCustPay\Confirmation;
+use NoCustPay\Amount;
 use NoCustPay\Exception\InvalidSignature;
-use NoCustPay\OrderState;
 use NoCustPay\Site;
 use NoCustPay\Webhook;
 
@@ -71,33 +70,40 @@ if ($order === null) {
     exit('Order not found');
 }
 
-$orderState = new OrderState(
-    $order->currency,           // order currency
-    $order->total,              // amount due, decimal string
-    $order->isPaid(),           // order already paid
-    $order->isCancelled(),      // order cancelled or closed
-    $order->transactionId === $payment->id() // this payment id already recorded on the order
-);
-
-$decision = Confirmation::decide($payment, $orderState);
-
-if ($decision->note() !== null) {
-    // add $decision->note() to the order
-}
-if ($decision->marksPaid()) {
-    // reopen the order first when $decision->reopensOrder(), then mark it paid
-    // and record $payment->id() as its transaction id
+if ($order->transactionId === $payment->id()) {
+    exit('OK');
 }
 
-http_response_code(200);
+if ($order->isPaid() || $order->isCancelled()) {
+    // another payment for an order that is already paid or closed: add a note (refund it if needed), don't change the order
+    exit('OK');
+}
+
+$matches = strcasecmp($payment->currency(), $order->currency) === 0
+    && Amount::equals($payment->amount(), $order->total, $order->currency);
+
+if (! $matches) {
+    // add a note: amount/currency does not match, not applied
+} elseif ($payment->isPaid() || $payment->isOverpaid()) {
+    // mark the order paid and record $payment->id() as its transaction id
+} elseif ($payment->isUnderpaid()) {
+    // put the order on hold with a note, keep it payable
+} elseif ($payment->isExpired() || $payment->isCancelled()) {
+    // add a note, the customer can pay again
+}
+
 exit('OK');
 ```
 
-`orderReference()` returns null when the payment was created by another platform or another site (or the key is missing); answer those with 200 so NoCustPay stops retrying. `Decision::type()` is one of `NONE`, `ALREADY_APPLIED`, `DUPLICATE`, `MISMATCH`, `MARK_PAID`, `HOLD` or `NOTE_ONLY`. Record the payment id as the order's transaction id only when `$decision->marksPaid()` is true, so a repeated delivery resolves to `ALREADY_APPLIED`. `HOLD`, `MISMATCH`, `DUPLICATE` and `NOTE_ONLY` only add the note and return 200; an underpaid payment is not recorded, so its later `paid` event can still complete the order. An underpaid payment on a cancelled order is `NOTE_ONLY`, and an unknown or empty status is `NONE`.
+`orderReference($platform, $key, $site)` reads the `metadata` you sent when creating the payment: it returns the value under `$key` (here `order_id`) only when `metadata.platform` and `metadata.site` match, and null otherwise (another platform, another store, or the key is missing). Answer those with 200 so NoCustPay stops retrying.
+
+`Amount::equals()` compares two decimal strings at the currency's precision, so `25.0` equals `25.00` in USD. `isPaid()` is true only for the `paid` status; `overpaid` (more than the amount arrived) is a separate status with `isOverpaid()`, so decide yourself whether it completes the order. `received_amount`, `coin`, `network`, `tx_hash` and `explorer_url` are available for the order note.
+
+NoCustPay may deliver the same event more than once. Record the payment id on the order when you mark it paid and ignore events whose id is already recorded. Do not record an underpaid payment, so its later `paid` event can still complete the order.
 
 ## Handle the customer return
 
-Run the same decision from the return URL, using the payment's live status instead of trusting the query string. Only act when the payment belongs to the order named in the return URL.
+Fetch the payment's live status instead of trusting the query string, check that it belongs to the order named in the return URL, then apply it exactly as the webhook does.
 
 ```php
 $orderIdFromUrl = (string) ($_GET['order_id'] ?? '');
@@ -108,21 +114,10 @@ try {
     redirect_to_thank_you_page($orderIdFromUrl);
 }
 
-if ($orderIdFromUrl === '' || $payment->orderReference('myshop', 'order_id', $site) !== $orderIdFromUrl) {
-    redirect_to_thank_you_page($orderIdFromUrl);
+if ($orderIdFromUrl !== '' && $payment->orderReference('myshop', 'order_id', $site) === $orderIdFromUrl) {
+    // same amount/currency check and status handling as the webhook
 }
 
-$order = find_order($orderIdFromUrl);
-$orderState = new OrderState(
-    $order->currency,
-    $order->total,
-    $order->isPaid(),
-    $order->isCancelled(),
-    $order->transactionId === $payment->id()
-);
-
-$decision = Confirmation::decide($payment, $orderState);
-// apply $decision exactly as the webhook does, then:
 redirect_to_thank_you_page($orderIdFromUrl);
 ```
 
