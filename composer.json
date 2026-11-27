@@ -1,0 +1,32 @@
+{
+    "name": "nocustpay/nocustpay-php",
+    "description": "PHP SDK for the NoCustPay crypto payment API.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^7.4 || ^8.0",
+        "ext-json": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6",
+        "phpstan/phpstan": "^2.0",
+        "php-stubs/wordpress-stubs": "^6.0"
+    },
+    "suggest": {
+        "ext-curl": "for CurlTransport"
+    },
+    "autoload": {
+        "psr-4": {
+            "NoCustPay\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "NoCustPay\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "analyse": "phpstan analyse"
+    }
+}

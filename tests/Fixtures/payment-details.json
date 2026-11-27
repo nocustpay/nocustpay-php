@@ -1,0 +1,29 @@
+{
+    "data": {
+        "id": "01jd8k3m9x4q7r2s5t6v8w0yzb",
+        "external_id": null,
+        "status": "paid",
+        "paid": true,
+        "amount": "25.00",
+        "currency": "USD",
+        "usd_amount": "25.00",
+        "exchange_rate": "1.00000000",
+        "fee": "0.25",
+        "total": "25.25",
+        "coin": "USDT",
+        "network": "tron",
+        "crypto_amount": "25.250000",
+        "received_amount": "25.250000",
+        "tx_hash": "9f2c1d7a4b6e8f0a3c5d7e9b1a2c4d6e8f0a1b3c5d7e9f1a2b4c6d8e0f1a3b5c",
+        "explorer_url": "https://tronscan.org/#/transaction/9f2c1d7a4b6e8f0a3c5d7e9b1a2c4d6e8f0a1b3c5d7e9f1a2b4c6d8e0f1a3b5c",
+        "description": "Order #42 – Acme Store",
+        "metadata": {
+            "platform": "woocommerce",
+            "order_id": "42",
+            "plugin_version": "1.0.0"
+        },
+        "expires_at": "2026-11-27T15:30:00+00:00",
+        "paid_at": "2026-11-27T14:41:00+00:00",
+        "created_at": "2026-11-27T14:30:00+00:00"
+    }
+}
