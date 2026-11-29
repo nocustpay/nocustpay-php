@@ -8,6 +8,13 @@ use NoCustPay\Exception\InvalidSignature;
 
 final class Webhook
 {
+    public static function receive(string $secret): WebhookEvent
+    {
+        $signature = $_SERVER['HTTP_X_WEBHOOK_SIGNATURE'] ?? null;
+
+        return self::verify((string) file_get_contents('php://input'), is_string($signature) ? $signature : null, $secret);
+    }
+
     public static function verify(string $rawBody, ?string $signature, string $secret): WebhookEvent
     {
         $provided = strtolower(trim((string) $signature));

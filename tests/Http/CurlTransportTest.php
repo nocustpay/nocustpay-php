@@ -10,38 +10,22 @@ use NoCustPay\Http\FilePart;
 use NoCustPay\Http\Request;
 use NoCustPay\Http\Response;
 use NoCustPay\Tests\CreatesTemporaryFiles;
+use NoCustPay\Tests\RunsLocalServer;
 use PHPUnit\Framework\TestCase;
 
 final class CurlTransportTest extends TestCase
 {
     use CreatesTemporaryFiles;
-
-    /** @var resource|null */
-    private static $server;
-
-    /** @var int */
-    private static $port;
+    use RunsLocalServer;
 
     public static function setUpBeforeClass(): void
     {
-        self::$port = self::freePort();
-        self::$server = proc_open(
-            [PHP_BINARY, '-S', '127.0.0.1:' . self::$port, __DIR__ . '/../Fixtures/echo-router.php'],
-            [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']],
-            $pipes
-        );
-
-        for ($attempt = 0; $attempt < 50 && !self::accepting(self::$port); $attempt++) {
-            usleep(100000);
-        }
+        self::startServer(__DIR__ . '/../Fixtures/echo-router.php');
     }
 
     public static function tearDownAfterClass(): void
     {
-        if (is_resource(self::$server)) {
-            proc_terminate(self::$server);
-            proc_close(self::$server);
-        }
+        self::stopServer();
     }
 
     public function test_it_returns_status_and_body_of_a_successful_request(): void
@@ -130,30 +114,5 @@ final class CurlTransportTest extends TestCase
         $echo = json_decode($response->body(), true);
 
         return is_array($echo) ? $echo : [];
-    }
-
-    private function url(string $path): string
-    {
-        return 'http://127.0.0.1:' . self::$port . $path;
-    }
-
-    private static function freePort(): int
-    {
-        $socket = stream_socket_server('tcp://127.0.0.1:0');
-        $name = (string) stream_socket_get_name($socket, false);
-        fclose($socket);
-
-        return (int) substr($name, (int) strrpos($name, ':') + 1);
-    }
-
-    private static function accepting(int $port): bool
-    {
-        $connection = @fsockopen('127.0.0.1', $port, $code, $message, 0.2);
-        if ($connection === false) {
-            return false;
-        }
-        fclose($connection);
-
-        return true;
     }
 }

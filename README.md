@@ -63,11 +63,7 @@ use NoCustPay\Exception\InvalidSignature;
 use NoCustPay\Webhook;
 
 try {
-    $event = Webhook::verify(
-        (string) file_get_contents('php://input'),
-        $_SERVER['HTTP_X_WEBHOOK_SIGNATURE'] ?? null,
-        'your-webhook-secret'
-    );
+    $event = Webhook::receive('your-webhook-secret');
 } catch (InvalidSignature $e) {
     http_response_code(401);
     exit;
@@ -86,7 +82,13 @@ if ($payment->isPaid()) {
 http_response_code(200);
 ```
 
-Always pass the raw request body to `Webhook::verify()`. The same event can arrive more than once, so store `$event->id()` and skip ids you have already handled.
+`Webhook::receive()` reads the raw request body and the `X-Webhook-Signature` header itself, so you only pass your webhook secret. The same event can arrive more than once, so store `$event->id()` and skip ids you have already handled.
+
+If your framework has already read the request, pass the raw body and the header yourself:
+
+```php
+$event = Webhook::verify($rawBody, $signatureHeader, 'your-webhook-secret');
+```
 
 ## Checkout sessions
 
