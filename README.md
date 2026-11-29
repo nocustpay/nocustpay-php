@@ -335,5 +335,5 @@ The client uses `CurlTransport` by default. In WordPress, pass `WordPressTranspo
 use NoCustPay\Client;
 use NoCustPay\Http\WordPressTransport;
 
-$client = new Client('your-api-key', Client::DEFAULT_BASE_URL, new WordPressTransport());
+$client = new Client('your-api-key', new WordPressTransport());
 ```

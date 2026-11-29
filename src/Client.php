@@ -20,7 +20,7 @@ use NoCustPay\Service\WebhookSecretService;
 final class Client
 {
     public const VERSION = '1.0.0';
-    public const DEFAULT_BASE_URL = 'https://api.nocustpay.com/v1';
+    private const BASE_URL = 'https://api.nocustpay.com/v1';
 
     public CheckoutSessionService $checkoutSessions;
 
@@ -40,9 +40,9 @@ final class Client
 
     public BillingService $billing;
 
-    public function __construct(string $apiKey, string $baseUrl = self::DEFAULT_BASE_URL, ?Transport $transport = null)
+    public function __construct(string $apiKey, ?Transport $transport = null)
     {
-        $requester = new Requester($apiKey, $baseUrl, $transport ?? new CurlTransport());
+        $requester = new Requester($apiKey, self::BASE_URL, $transport ?? new CurlTransport());
 
         $this->checkoutSessions = new CheckoutSessionService($requester);
         $this->payments = new PaymentService($requester);

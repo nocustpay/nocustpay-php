@@ -21,7 +21,7 @@ final class ReportServiceTest extends TestCase
             'series' => [['bucket' => '2026-09-28', 'volume' => '152.00']],
         ]);
 
-        $report = (new Client('key', Client::DEFAULT_BASE_URL, $transport))->reports->payments(
+        $report = (new Client('key', $transport))->reports->payments(
             ReportRangeData::make()->from('2026-09-28')->to('2026-10-04')->withGranularity(ReportGranularity::WEEK)
         );
 
@@ -40,7 +40,7 @@ final class ReportServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData([]);
 
-        (new Client('key', Client::DEFAULT_BASE_URL, $transport))->reports->payments();
+        (new Client('key', $transport))->reports->payments();
 
         self::assertSame('https://api.nocustpay.com/v1/reports', $transport->lastRequest()->url());
     }
@@ -49,7 +49,7 @@ final class ReportServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData(['attention' => ['pending_count' => 1], 'setup' => ['wallet' => true]]);
 
-        $dashboard = (new Client('key', Client::DEFAULT_BASE_URL, $transport))->reports->dashboard(DashboardPeriod::WEEK);
+        $dashboard = (new Client('key', $transport))->reports->dashboard(DashboardPeriod::WEEK);
 
         self::assertSame('GET', $transport->lastRequest()->method());
         self::assertSame('https://api.nocustpay.com/v1/dashboard?period=7d', $transport->lastRequest()->url());
@@ -61,7 +61,7 @@ final class ReportServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData([]);
 
-        (new Client('key', Client::DEFAULT_BASE_URL, $transport))->reports->dashboard();
+        (new Client('key', $transport))->reports->dashboard();
 
         self::assertSame('https://api.nocustpay.com/v1/dashboard', $transport->lastRequest()->url());
     }
@@ -70,7 +70,7 @@ final class ReportServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData(['payments' => [['id' => 'p1', 'title' => 'Ada Lovelace']], 'wallets' => []]);
 
-        $results = (new Client('key', Client::DEFAULT_BASE_URL, $transport))->reports->search('order 1042');
+        $results = (new Client('key', $transport))->reports->search('order 1042');
 
         self::assertSame('GET', $transport->lastRequest()->method());
         self::assertSame('https://api.nocustpay.com/v1/search?q=order%201042', $transport->lastRequest()->url());

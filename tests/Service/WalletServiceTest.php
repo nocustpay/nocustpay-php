@@ -19,7 +19,7 @@ final class WalletServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData([$this->wallet(), $this->wallet()]);
 
-        $wallets = (new Client('key', Client::DEFAULT_BASE_URL, $transport))->wallets->all();
+        $wallets = (new Client('key', $transport))->wallets->all();
 
         self::assertSame('GET', $transport->lastRequest()->method());
         self::assertSame('https://api.nocustpay.com/v1/wallets', $transport->lastRequest()->url());
@@ -42,7 +42,7 @@ final class WalletServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData($this->wallet(), 201);
 
-        (new Client('key', Client::DEFAULT_BASE_URL, $transport))->wallets->create(
+        (new Client('key', $transport))->wallets->create(
             CreateWalletData::make(ChainFamily::EVM, '0x476e5f2e01ece4e4e43b864c81b96c3b6230f91a', 'bsc:usdt')
         );
 
@@ -63,7 +63,7 @@ final class WalletServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData($this->wallet(), 201);
 
-        (new Client('key', Client::DEFAULT_BASE_URL, $transport))->wallets->create(
+        (new Client('key', $transport))->wallets->create(
             CreateWalletData::make(ChainFamily::TRON, 'TXYZ', 'tron:usdt')
                 ->withLabel('Tron')
                 ->withFeePercent('1.50')
@@ -88,7 +88,7 @@ final class WalletServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData($this->wallet());
 
-        $wallet = (new Client('key', Client::DEFAULT_BASE_URL, $transport))->wallets->update(
+        $wallet = (new Client('key', $transport))->wallets->update(
             'wal_1',
             UpdateWalletData::make()->withLabel(null)->withAssets('bsc:usdt', 'polygon:usdt')->active()
         );
@@ -103,7 +103,7 @@ final class WalletServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWith(204, '');
 
-        (new Client('key', Client::DEFAULT_BASE_URL, $transport))->wallets->delete('wal_1');
+        (new Client('key', $transport))->wallets->delete('wal_1');
 
         self::assertSame('DELETE', $transport->lastRequest()->method());
         self::assertSame(self::WALLET_URL, $transport->lastRequest()->url());

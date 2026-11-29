@@ -16,7 +16,7 @@ final class CheckoutSessionServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData($this->session('pending'), 201);
 
-        $session = (new Client('key', Client::DEFAULT_BASE_URL, $transport))->checkoutSessions->create(
+        $session = (new Client('key', $transport))->checkoutSessions->create(
             CreateCheckoutSessionData::make('Ada Lovelace', 'ada@example.com', '24.27', 'usd')
                 ->withExternalId('order-1042')
                 ->withSuccessUrl('https://shop.example.com/thanks?order={CHECKOUT_SESSION_ID}')
@@ -55,7 +55,7 @@ final class CheckoutSessionServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData($this->session('paid'));
 
-        $session = (new Client('key', Client::DEFAULT_BASE_URL, $transport))->checkoutSessions->retrieve('sess_1');
+        $session = (new Client('key', $transport))->checkoutSessions->retrieve('sess_1');
 
         self::assertSame('GET', $transport->lastRequest()->method());
         self::assertSame('https://api.nocustpay.com/v1/checkout/sessions/sess_1', $transport->lastRequest()->url());
@@ -67,7 +67,7 @@ final class CheckoutSessionServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData($this->session('cancelled'));
 
-        $session = (new Client('key', Client::DEFAULT_BASE_URL, $transport))->checkoutSessions->expire('sess_1');
+        $session = (new Client('key', $transport))->checkoutSessions->expire('sess_1');
 
         self::assertSame('POST', $transport->lastRequest()->method());
         self::assertSame('https://api.nocustpay.com/v1/checkout/sessions/sess_1/expire', $transport->lastRequest()->url());
@@ -80,7 +80,7 @@ final class CheckoutSessionServiceTest extends TestCase
      */
     public function test_status_checks_match_only_their_own_status(string $status, string $check): void
     {
-        $session = (new Client('key', Client::DEFAULT_BASE_URL, FakeTransport::respondingWithData($this->session($status))))
+        $session = (new Client('key', FakeTransport::respondingWithData($this->session($status))))
             ->checkoutSessions->retrieve('sess_1');
 
         $checks = [

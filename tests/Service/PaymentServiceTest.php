@@ -17,7 +17,7 @@ final class PaymentServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWith(200, $this->page([['id' => 'p1', 'status' => 'paid']], 'next123'));
 
-        $page = (new Client('key', Client::DEFAULT_BASE_URL, $transport))->payments->all();
+        $page = (new Client('key', $transport))->payments->all();
 
         self::assertSame('GET', $transport->lastRequest()->method());
         self::assertSame('https://api.nocustpay.com/v1/payments', $transport->lastRequest()->url());
@@ -32,7 +32,7 @@ final class PaymentServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWith(200, $this->page([], null));
 
-        $page = (new Client('key', Client::DEFAULT_BASE_URL, $transport))->payments->all(
+        $page = (new Client('key', $transport))->payments->all(
             ListPaymentsData::make()
                 ->withSearch('ada lovelace')
                 ->withStatuses(PaymentStatus::PAID, PaymentStatus::OVERPAID)
@@ -57,7 +57,7 @@ final class PaymentServiceTest extends TestCase
             ->then(200, $this->page([['id' => 'p3']], 'c3'))
             ->then(200, $this->page([['id' => 'p4']], null));
 
-        $page = (new Client('key', Client::DEFAULT_BASE_URL, $transport))->payments->all(ListPaymentsData::make()->withCoin('usdt'));
+        $page = (new Client('key', $transport))->payments->all(ListPaymentsData::make()->withCoin('usdt'));
 
         $ids = [];
         foreach ($page->autoPaginate() as $payment) {
@@ -80,7 +80,7 @@ final class PaymentServiceTest extends TestCase
         $transport = FakeTransport::respondingWith(200, $this->page([['id' => 'p1']], 'c2'))
             ->then(200, $this->page([['id' => 'p2']], null));
 
-        $payments = iterator_to_array((new Client('key', Client::DEFAULT_BASE_URL, $transport))->payments->all()->autoPaginate());
+        $payments = iterator_to_array((new Client('key', $transport))->payments->all()->autoPaginate());
 
         self::assertCount(2, $payments);
     }
@@ -90,7 +90,7 @@ final class PaymentServiceTest extends TestCase
         $fixture = (string) file_get_contents(__DIR__ . '/../Fixtures/payment-details.json');
         $transport = FakeTransport::respondingWith(200, $fixture);
 
-        $payment = (new Client('key', Client::DEFAULT_BASE_URL, $transport))->payments->retrieve('01jd8k3m9x4q7r2s5t6v8w0yzb');
+        $payment = (new Client('key', $transport))->payments->retrieve('01jd8k3m9x4q7r2s5t6v8w0yzb');
 
         self::assertSame('GET', $transport->lastRequest()->method());
         self::assertSame('https://api.nocustpay.com/v1/payments/01jd8k3m9x4q7r2s5t6v8w0yzb', $transport->lastRequest()->url());
@@ -102,7 +102,7 @@ final class PaymentServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData(['cancelled' => 1, 'skipped' => 1]);
 
-        $result = (new Client('key', Client::DEFAULT_BASE_URL, $transport))->payments->cancel(['p1', 'p2']);
+        $result = (new Client('key', $transport))->payments->cancel(['p1', 'p2']);
 
         self::assertSame('POST', $transport->lastRequest()->method());
         self::assertSame('https://api.nocustpay.com/v1/payments/cancel', $transport->lastRequest()->url());
@@ -115,7 +115,7 @@ final class PaymentServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData(['cancelled' => 2, 'skipped' => 0]);
 
-        (new Client('key', Client::DEFAULT_BASE_URL, $transport))->payments->cancel([3 => 'p1', 7 => 'p2']);
+        (new Client('key', $transport))->payments->cancel([3 => 'p1', 7 => 'p2']);
 
         self::assertSame('{"ids":["p1","p2"]}', $transport->lastRequest()->body());
     }
@@ -124,7 +124,7 @@ final class PaymentServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData(['reviewed' => 2, 'skipped' => 0]);
 
-        $result = (new Client('key', Client::DEFAULT_BASE_URL, $transport))->payments->review(['p1', 'p2'], false);
+        $result = (new Client('key', $transport))->payments->review(['p1', 'p2'], false);
 
         self::assertSame('https://api.nocustpay.com/v1/payments/review', $transport->lastRequest()->url());
         self::assertSame(['ids' => ['p1', 'p2'], 'mark_paid' => false], $transport->lastJson());
@@ -136,7 +136,7 @@ final class PaymentServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData(['deleted' => 0, 'skipped' => 3]);
 
-        $result = (new Client('key', Client::DEFAULT_BASE_URL, $transport))->payments->delete(['p1', 'p2', 'p3']);
+        $result = (new Client('key', $transport))->payments->delete(['p1', 'p2', 'p3']);
 
         self::assertSame('POST', $transport->lastRequest()->method());
         self::assertSame('https://api.nocustpay.com/v1/payments/delete', $transport->lastRequest()->url());
