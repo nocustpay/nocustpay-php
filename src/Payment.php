@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace NoCustPay;
 
+use NoCustPay\Http\Attributes;
+
 final class Payment
 {
-    /** @var array<mixed> */
-    private $data;
+    use ChecksPaymentStatus;
 
-    /**
-     * @param array<mixed> $data
-     */
-    private function __construct(array $data)
+    private Attributes $attributes;
+
+    private function __construct(Attributes $attributes)
     {
-        $this->data = $data;
+        $this->attributes = $attributes;
     }
 
     /**
@@ -22,87 +22,87 @@ final class Payment
      */
     public static function fromArray(array $data): self
     {
-        return new self($data);
+        return new self(Attributes::of($data));
     }
 
     public function id(): string
     {
-        return $this->text('id') ?? '';
+        return $this->attributes->string('id');
+    }
+
+    public function externalId(): ?string
+    {
+        return $this->attributes->nullableString('external_id');
     }
 
     public function status(): string
     {
-        return $this->text('status') ?? '';
-    }
-
-    public function isPending(): bool
-    {
-        return $this->status() === PaymentStatus::PENDING;
-    }
-
-    public function isPaid(): bool
-    {
-        return $this->status() === PaymentStatus::PAID;
-    }
-
-    public function isOverpaid(): bool
-    {
-        return $this->status() === PaymentStatus::OVERPAID;
-    }
-
-    public function isUnderpaid(): bool
-    {
-        return $this->status() === PaymentStatus::UNDERPAID;
-    }
-
-    public function isExpired(): bool
-    {
-        return $this->status() === PaymentStatus::EXPIRED;
-    }
-
-    public function isCancelled(): bool
-    {
-        return $this->status() === PaymentStatus::CANCELLED;
+        return $this->attributes->string('status');
     }
 
     public function amount(): string
     {
-        return $this->text('amount') ?? '';
+        return $this->attributes->string('amount');
     }
 
     public function currency(): string
     {
-        return $this->text('currency') ?? '';
+        return $this->attributes->string('currency');
     }
 
-    public function checkoutUrl(): ?string
+    public function usdAmount(): ?string
     {
-        return $this->text('checkout_url');
+        return $this->attributes->nullableString('usd_amount');
+    }
+
+    public function exchangeRate(): ?string
+    {
+        return $this->attributes->nullableString('exchange_rate');
+    }
+
+    public function fee(): ?string
+    {
+        return $this->attributes->nullableString('fee');
+    }
+
+    public function total(): ?string
+    {
+        return $this->attributes->nullableString('total');
     }
 
     public function coin(): ?string
     {
-        return $this->text('coin');
+        return $this->attributes->nullableString('coin');
     }
 
     public function network(): ?string
     {
-        return $this->text('network');
+        return $this->attributes->nullableString('network');
     }
 
-    public function txHash(): ?string
+    public function cryptoAmount(): ?string
     {
-        return $this->text('tx_hash');
+        return $this->attributes->nullableString('crypto_amount');
     }
 
     public function receivedAmount(): ?string
     {
-        return $this->text('received_amount');
+        return $this->attributes->nullableString('received_amount');
+    }
+
+    public function txHash(): ?string
+    {
+        return $this->attributes->nullableString('tx_hash');
     }
 
     public function explorerUrl(): ?string
     {
-        return $this->text('explorer_url');
+        return $this->attributes->nullableString('explorer_url');
+    }
+
+    public function description(): ?string
+    {
+        return $this->attributes->nullableString('description');
     }
 
     /**
@@ -110,23 +110,22 @@ final class Payment
      */
     public function metadata(): array
     {
-        $raw = $this->data['metadata'] ?? null;
-        $metadata = [];
-        foreach (is_array($raw) ? $raw : [] as $key => $value) {
-            $metadata[(string) $key] = $value;
-        }
-
-        return $metadata;
+        return $this->attributes->map('metadata');
     }
 
     public function expiresAt(): ?string
     {
-        return $this->text('expires_at');
+        return $this->attributes->nullableString('expires_at');
     }
 
     public function paidAt(): ?string
     {
-        return $this->text('paid_at');
+        return $this->attributes->nullableString('paid_at');
+    }
+
+    public function createdAt(): ?string
+    {
+        return $this->attributes->nullableString('created_at');
     }
 
     public function orderReference(string $platform, string $key, ?string $site = null): ?string
@@ -141,13 +140,6 @@ final class Payment
         }
 
         $value = $metadata[$key] ?? null;
-
-        return is_scalar($value) ? (string) $value : null;
-    }
-
-    private function text(string $key): ?string
-    {
-        $value = $this->data[$key] ?? null;
 
         return is_scalar($value) ? (string) $value : null;
     }

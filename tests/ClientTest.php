@@ -5,74 +5,60 @@ declare(strict_types=1);
 namespace NoCustPay\Tests;
 
 use NoCustPay\Client;
-use NoCustPay\CreatePaymentRequest;
 use NoCustPay\Exception\ApiError;
 use NoCustPay\Exception\AuthenticationError;
 use NoCustPay\Exception\InsufficientBalance;
 use NoCustPay\Exception\RateLimited;
 use NoCustPay\Exception\ValidationError;
-use NoCustPay\PaymentStatus;
 use PHPUnit\Framework\TestCase;
 
 final class ClientTest extends TestCase
 {
     private const VALIDATION_BODY = '{"message":"The amount field is required.","errors":{"amount":["The amount field is required."]}}';
 
-    public function test_create_payment_posts_json_with_bearer_key(): void
+    public function test_requests_carry_the_bearer_key_and_sdk_headers(): void
     {
-        $transport = FakeTransport::respondingWith(201, $this->fixture('created-payment.json'));
+        $transport = FakeTransport::respondingWithData(['id' => 'p1']);
 
-        $payment = (new Client('key_123', Client::DEFAULT_BASE_URL, $transport))
-            ->createPayment(new CreatePaymentRequest('Ada', 'ada@example.com', '25', 'USD'));
+        (new Client('key_123', Client::DEFAULT_BASE_URL, $transport))->payments->retrieve('p1');
 
-        $request = $transport->lastRequest();
-        $body = json_decode((string) $request->body(), true);
-        self::assertSame('POST', $request->method());
-        self::assertSame('https://api.nocustpay.com/v1/payments', $request->url());
-        self::assertSame('Bearer key_123', $request->headers()['Authorization']);
-        self::assertSame('application/json', $request->headers()['Accept']);
-        self::assertSame('application/json', $request->headers()['Content-Type']);
-        self::assertSame('nocustpay-php/' . Client::VERSION, $request->headers()['User-Agent']);
-        self::assertSame('25.00', $body['amount']);
-        self::assertSame(PaymentStatus::PENDING, $payment->status());
-        self::assertSame('https://pay.nocustpay.com/checkout/01jd8k3m9x4q7r2s5t6v8w0yzb', $payment->checkoutUrl());
+        $headers = $transport->lastRequest()->headers();
+        self::assertSame('Bearer key_123', $headers['Authorization']);
+        self::assertSame('application/json', $headers['Accept']);
+        self::assertSame('nocustpay-php/' . Client::VERSION, $headers['User-Agent']);
+        self::assertArrayNotHasKey('Content-Type', $headers);
     }
 
-    public function test_get_payment_calls_verify(): void
+    public function test_json_bodies_are_sent_with_a_json_content_type(): void
     {
-        $transport = FakeTransport::respondingWith(200, $this->fixture('payment-details.json'));
+        $transport = FakeTransport::respondingWithData(['cancelled' => 1, 'skipped' => 0]);
 
-        $payment = (new Client('key_123', Client::DEFAULT_BASE_URL, $transport))->getPayment('01jd8k3m9x4q7r2s5t6v8w0yzb');
+        (new Client('key_123', Client::DEFAULT_BASE_URL, $transport))->payments->cancel(['p1']);
 
-        $request = $transport->lastRequest();
-        self::assertSame('GET', $request->method());
-        self::assertSame('https://api.nocustpay.com/v1/payments/01jd8k3m9x4q7r2s5t6v8w0yzb/verify', $request->url());
-        self::assertNull($request->body());
-        self::assertSame(PaymentStatus::PAID, $payment->status());
-    }
-
-    public function test_unwrapped_bodies_are_accepted(): void
-    {
-        $unwrapped = json_encode(json_decode($this->fixture('payment-details.json'), true)['data']);
-        $transport = FakeTransport::respondingWith(200, (string) $unwrapped);
-
-        $payment = (new Client('key_123', Client::DEFAULT_BASE_URL, $transport))->getPayment('p1');
-
-        self::assertSame('USDT', $payment->coin());
+        self::assertSame('application/json', $transport->lastRequest()->headers()['Content-Type']);
     }
 
     public function test_base_url_trailing_slash_is_ignored(): void
     {
-        $transport = FakeTransport::respondingWith(201, $this->fixture('created-payment.json'));
+        $transport = FakeTransport::respondingWithData(['id' => 'p1']);
 
-        (new Client('key_123', 'http://localhost:8787/v1/', $transport))
-            ->createPayment(new CreatePaymentRequest('Ada', 'ada@example.com', '25', 'USD'));
+        (new Client('key_123', 'http://localhost:8787/v1/', $transport))->payments->retrieve('p1');
 
-        self::assertSame('http://localhost:8787/v1/payments', $transport->lastRequest()->url());
+        self::assertSame('http://localhost:8787/v1/payments/p1', $transport->lastRequest()->url());
+    }
+
+    public function test_path_ids_are_url_encoded(): void
+    {
+        $transport = FakeTransport::respondingWithData(['id' => 'a/b']);
+
+        (new Client('key_123', Client::DEFAULT_BASE_URL, $transport))->payments->retrieve('a/b ?');
+
+        self::assertSame('https://api.nocustpay.com/v1/payments/a%2Fb%20%3F', $transport->lastRequest()->url());
     }
 
     /**
      * @dataProvider failures
+     *
      * @param class-string<\Throwable> $exception
      */
     public function test_status_codes_map_to_exceptions(int $status, string $body, string $exception): void
@@ -81,7 +67,7 @@ final class ClientTest extends TestCase
 
         $this->expectException($exception);
 
-        (new Client('key_123', Client::DEFAULT_BASE_URL, $transport))->getPayment('p1');
+        (new Client('key_123', Client::DEFAULT_BASE_URL, $transport))->payments->retrieve('p1');
     }
 
     /**
@@ -96,6 +82,7 @@ final class ClientTest extends TestCase
             [401, '{"message":"Unauthenticated."}', AuthenticationError::class],
             [403, '{"message":"Invalid scope(s) provided."}', AuthenticationError::class],
             [429, '{"message":"Too Many Attempts."}', RateLimited::class],
+            [404, '{"message":"Not found."}', ApiError::class],
             [500, 'oops', ApiError::class],
             [201, 'not json', ApiError::class],
         ];
@@ -106,11 +93,51 @@ final class ClientTest extends TestCase
         $transport = FakeTransport::respondingWith(422, self::VALIDATION_BODY);
 
         try {
-            (new Client('key_123', Client::DEFAULT_BASE_URL, $transport))->getPayment('p1');
+            (new Client('key_123', Client::DEFAULT_BASE_URL, $transport))->payments->retrieve('p1');
             self::fail('Expected a ValidationError.');
         } catch (ValidationError $error) {
             self::assertSame('The amount field is required.', $error->getMessage());
-            self::assertSame('The amount field is required.', $error->errors()['amount'][0]);
+            self::assertSame(['amount' => ['The amount field is required.']], $error->errors());
+        }
+    }
+
+    public function test_rate_limited_reads_retry_after_seconds(): void
+    {
+        $transport = FakeTransport::respondingWith(429, '{"message":"Too Many Attempts."}', ['Retry-After' => '42']);
+
+        try {
+            (new Client('key_123', Client::DEFAULT_BASE_URL, $transport))->billing->topUp('50.00');
+            self::fail('Expected RateLimited.');
+        } catch (RateLimited $error) {
+            self::assertSame(42, $error->retryAfter());
+            self::assertSame(429, $error->getCode());
+            self::assertSame('Too Many Attempts.', $error->getMessage());
+        }
+    }
+
+    public function test_rate_limited_reads_retry_after_http_date(): void
+    {
+        $retryAt = gmdate('D, d M Y H:i:s \G\M\T', time() + 120);
+        $transport = FakeTransport::respondingWith(429, '{}', ['retry-after' => $retryAt]);
+
+        try {
+            (new Client('key_123', Client::DEFAULT_BASE_URL, $transport))->billing->topUp('50.00');
+            self::fail('Expected RateLimited.');
+        } catch (RateLimited $error) {
+            self::assertGreaterThanOrEqual(118, $error->retryAfter());
+            self::assertLessThanOrEqual(120, $error->retryAfter());
+        }
+    }
+
+    public function test_rate_limited_without_retry_after_is_null(): void
+    {
+        $transport = FakeTransport::respondingWith(429, '{}');
+
+        try {
+            (new Client('key_123', Client::DEFAULT_BASE_URL, $transport))->billing->topUp('50.00');
+            self::fail('Expected RateLimited.');
+        } catch (RateLimited $error) {
+            self::assertNull($error->retryAfter());
         }
     }
 
@@ -119,16 +146,11 @@ final class ClientTest extends TestCase
         $transport = FakeTransport::respondingWith(503, 'down');
 
         try {
-            (new Client('secret_key_999', Client::DEFAULT_BASE_URL, $transport))->getPayment('p1');
+            (new Client('secret_key_999', Client::DEFAULT_BASE_URL, $transport))->payments->retrieve('p1');
             self::fail('Expected an ApiError.');
         } catch (ApiError $error) {
             self::assertSame(503, $error->status());
             self::assertStringNotContainsString('secret_key_999', $error->getMessage());
         }
-    }
-
-    private function fixture(string $name): string
-    {
-        return (string) file_get_contents(__DIR__ . '/Fixtures/' . $name);
     }
 }

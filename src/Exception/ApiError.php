@@ -6,8 +6,7 @@ namespace NoCustPay\Exception;
 
 final class ApiError extends NoCustPayException
 {
-    /** @var int */
-    private $status;
+    private int $status;
 
     public function __construct(string $message, int $status)
     {

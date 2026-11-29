@@ -6,27 +6,29 @@ namespace NoCustPay\Http;
 
 final class Request
 {
-    /** @var string */
-    private $method;
+    private string $method;
 
-    /** @var string */
-    private $url;
+    private string $url;
 
     /** @var array<string, string> */
-    private $headers;
+    private array $headers;
 
-    /** @var string|null */
-    private $body;
+    private ?string $body;
+
+    /** @var list<FilePart> */
+    private array $files;
 
     /**
      * @param array<string, string> $headers
+     * @param list<FilePart> $files
      */
-    public function __construct(string $method, string $url, array $headers, ?string $body)
+    public function __construct(string $method, string $url, array $headers, ?string $body, array $files = [])
     {
         $this->method = $method;
         $this->url = $url;
         $this->headers = $headers;
         $this->body = $body;
+        $this->files = $files;
     }
 
     public function method(): string
@@ -50,5 +52,13 @@ final class Request
     public function body(): ?string
     {
         return $this->body;
+    }
+
+    /**
+     * @return list<FilePart>
+     */
+    public function files(): array
+    {
+        return $this->files;
     }
 }

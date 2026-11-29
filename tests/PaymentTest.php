@@ -26,7 +26,14 @@ final class PaymentTest extends TestCase
         self::assertSame('woocommerce', $payment->metadata()['platform']);
         self::assertSame('2026-11-27T14:41:00+00:00', $payment->paidAt());
         self::assertSame('2026-11-27T15:30:00+00:00', $payment->expiresAt());
-        self::assertNull($payment->checkoutUrl());
+        self::assertNull($payment->externalId());
+        self::assertSame('25.00', $payment->usdAmount());
+        self::assertSame('1.00000000', $payment->exchangeRate());
+        self::assertSame('0.25', $payment->fee());
+        self::assertSame('25.25', $payment->total());
+        self::assertSame('25.250000', $payment->cryptoAmount());
+        self::assertSame('Order #42 – Acme Store', $payment->description());
+        self::assertSame('2026-11-27T14:30:00+00:00', $payment->createdAt());
     }
 
     public function test_order_reference_requires_matching_platform(): void

@@ -8,8 +8,7 @@ use NoCustPay\Exception\NetworkError;
 
 final class WordPressTransport implements Transport
 {
-    /** @var int */
-    private $timeoutSeconds;
+    private int $timeoutSeconds;
 
     public function __construct(int $timeoutSeconds = 15)
     {
@@ -18,13 +17,21 @@ final class WordPressTransport implements Transport
 
     public function send(Request $request): Response
     {
+        $headers = $request->headers();
+        $body = $request->body();
+        if ($request->files() !== []) {
+            $boundary = 'nocustpay-' . bin2hex(random_bytes(16));
+            $headers['Content-Type'] = 'multipart/form-data; boundary=' . $boundary;
+            $body = $this->multipartBodyOf($request->files(), $boundary);
+        }
+
         $arguments = [
             'method' => $request->method(),
-            'headers' => $request->headers(),
+            'headers' => $headers,
             'timeout' => $this->timeoutSeconds,
         ];
-        if ($request->body() !== null) {
-            $arguments['body'] = $request->body();
+        if ($body !== null) {
+            $arguments['body'] = $body;
         }
 
         $result = wp_remote_request($request->url(), $arguments);
@@ -35,7 +42,43 @@ final class WordPressTransport implements Transport
 
         return new Response(
             (int) wp_remote_retrieve_response_code($result),
-            wp_remote_retrieve_body($result)
+            wp_remote_retrieve_body($result),
+            $this->headersOf($result)
         );
+    }
+
+    /**
+     * @param list<FilePart> $files
+     */
+    private function multipartBodyOf(array $files, string $boundary): string
+    {
+        $body = '';
+        foreach ($files as $file) {
+            $contents = @file_get_contents($file->path());
+            if ($contents === false) {
+                throw new NetworkError(sprintf('Could not read the file "%s".', $file->path()));
+            }
+
+            $body .= '--' . $boundary . "\r\n"
+                . 'Content-Disposition: form-data; name="' . $file->name() . '"; filename="' . addcslashes($file->fileName(), '"\\') . "\"\r\n"
+                . 'Content-Type: ' . $file->mimeType() . "\r\n\r\n"
+                . $contents . "\r\n";
+        }
+
+        return $body . '--' . $boundary . "--\r\n";
+    }
+
+    /**
+     * @param array<mixed> $result
+     * @return array<string, string>
+     */
+    private function headersOf(array $result): array
+    {
+        $headers = [];
+        foreach (wp_remote_retrieve_headers($result) as $name => $value) {
+            $headers[(string) $name] = implode(', ', array_filter(is_array($value) ? $value : [$value], 'is_string'));
+        }
+
+        return $headers;
     }
 }

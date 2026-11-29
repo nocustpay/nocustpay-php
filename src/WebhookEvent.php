@@ -6,17 +6,13 @@ namespace NoCustPay;
 
 final class WebhookEvent
 {
-    /** @var string */
-    private $id;
+    private string $id;
 
-    /** @var string */
-    private $event;
+    private string $event;
 
-    /** @var string */
-    private $createdAt;
+    private string $createdAt;
 
-    /** @var Payment */
-    private $payment;
+    private Payment $payment;
 
     public function __construct(string $id, string $event, string $createdAt, Payment $payment)
     {

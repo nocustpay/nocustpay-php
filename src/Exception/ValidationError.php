@@ -7,7 +7,7 @@ namespace NoCustPay\Exception;
 final class ValidationError extends NoCustPayException
 {
     /** @var array<string, list<string>> */
-    private $errors;
+    private array $errors;
 
     /**
      * @param array<string, list<string>> $errors
