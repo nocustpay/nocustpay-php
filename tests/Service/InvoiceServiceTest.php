@@ -22,7 +22,7 @@ final class InvoiceServiceTest extends TestCase
         $body = (string) json_encode(['data' => [$this->invoice('open')], 'next_cursor' => null]);
         $transport = FakeTransport::respondingWith(200, $body);
 
-        $page = (new Client('key', $transport))->invoices->all(
+        $page = Client::make('key')->withTransport($transport)->invoices->all(
             ListInvoicesData::make()
                 ->withSearch('INV-0042')
                 ->withStatuses(InvoiceStatus::OPEN, InvoiceStatus::DRAFT)
@@ -43,7 +43,7 @@ final class InvoiceServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData($this->invoice('draft'), 201);
 
-        $invoice = (new Client('key', $transport))->invoices->create(
+        $invoice = Client::make('key')->withTransport($transport)->invoices->create(
             CreateInvoiceData::make('cus_1', 'usd')
                 ->addItem('Design work', 2, '150.50')
                 ->addItem('Hosting', 1, '24.00')
@@ -77,7 +77,7 @@ final class InvoiceServiceTest extends TestCase
         ];
         $transport = FakeTransport::respondingWithData($data);
 
-        $invoice = (new Client('key', $transport))->invoices->retrieve('inv_1');
+        $invoice = Client::make('key')->withTransport($transport)->invoices->retrieve('inv_1');
 
         self::assertSame('GET', $transport->lastRequest()->method());
         self::assertSame(self::INVOICE_URL, $transport->lastRequest()->url());
@@ -121,7 +121,7 @@ final class InvoiceServiceTest extends TestCase
 
     public function test_summary_without_details_has_no_items_customer_or_flags(): void
     {
-        $invoice = (new Client('key', FakeTransport::respondingWithData($this->invoice('open'))))
+        $invoice = Client::make('key')->withTransport(FakeTransport::respondingWithData($this->invoice('open')))
             ->invoices->retrieve('inv_1');
 
         self::assertSame([], $invoice->items());
@@ -135,7 +135,7 @@ final class InvoiceServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData($this->invoice('draft'));
 
-        (new Client('key', $transport))->invoices->update(
+        Client::make('key')->withTransport($transport)->invoices->update(
             'inv_1',
             UpdateInvoiceData::make()
                 ->withDueOn('2026-11-15')
@@ -157,7 +157,7 @@ final class InvoiceServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWith(204, '');
 
-        (new Client('key', $transport))->invoices->delete('inv_1');
+        Client::make('key')->withTransport($transport)->invoices->delete('inv_1');
 
         self::assertSame('DELETE', $transport->lastRequest()->method());
         self::assertSame(self::INVOICE_URL, $transport->lastRequest()->url());
@@ -168,7 +168,7 @@ final class InvoiceServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData($this->invoice('open'));
 
-        $invoice = (new Client('key', $transport))->invoices->publish('inv_1', true);
+        $invoice = Client::make('key')->withTransport($transport)->invoices->publish('inv_1', true);
 
         self::assertSame('POST', $transport->lastRequest()->method());
         self::assertSame(self::INVOICE_URL . '/publish', $transport->lastRequest()->url());
@@ -180,7 +180,7 @@ final class InvoiceServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData($this->invoice('open'));
 
-        (new Client('key', $transport))->invoices->send('inv_1');
+        Client::make('key')->withTransport($transport)->invoices->send('inv_1');
 
         self::assertSame('POST', $transport->lastRequest()->method());
         self::assertSame(self::INVOICE_URL . '/send', $transport->lastRequest()->url());
@@ -191,7 +191,7 @@ final class InvoiceServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData($this->invoice('void'));
 
-        $invoice = (new Client('key', $transport))->invoices->void('inv_1');
+        $invoice = Client::make('key')->withTransport($transport)->invoices->void('inv_1');
 
         self::assertSame('POST', $transport->lastRequest()->method());
         self::assertSame(self::INVOICE_URL . '/void', $transport->lastRequest()->url());

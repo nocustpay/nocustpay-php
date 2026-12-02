@@ -14,7 +14,7 @@ final class WebhookSecretServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData(['secret' => 'whsec_1', 'events' => ['payment.paid', 'payment.expired']]);
 
-        $secret = (new Client('key', $transport))->webhookSecret->retrieve();
+        $secret = Client::make('key')->withTransport($transport)->webhookSecret->retrieve();
 
         self::assertSame('GET', $transport->lastRequest()->method());
         self::assertSame('https://api.nocustpay.com/v1/webhooks', $transport->lastRequest()->url());
@@ -26,7 +26,7 @@ final class WebhookSecretServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData(['secret' => 'whsec_2']);
 
-        $secret = (new Client('key', $transport))->webhookSecret->rotate();
+        $secret = Client::make('key')->withTransport($transport)->webhookSecret->rotate();
 
         self::assertSame('POST', $transport->lastRequest()->method());
         self::assertSame('https://api.nocustpay.com/v1/webhooks/secret', $transport->lastRequest()->url());

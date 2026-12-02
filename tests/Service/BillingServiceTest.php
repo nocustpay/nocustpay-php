@@ -24,7 +24,7 @@ final class BillingServiceTest extends TestCase
             'accepts_payments' => true,
         ]);
 
-        $balance = (new Client('key', $transport))->billing->balance();
+        $balance = Client::make('key')->withTransport($transport)->billing->balance();
 
         self::assertSame('GET', $transport->lastRequest()->method());
         self::assertSame('https://api.nocustpay.com/v1/billing/balance', $transport->lastRequest()->url());
@@ -62,7 +62,7 @@ final class BillingServiceTest extends TestCase
         ]);
         $transport = FakeTransport::respondingWith(200, $body);
 
-        $page = (new Client('key', $transport))->billing->transactions(BillingActivity::FEES, 'c1');
+        $page = Client::make('key')->withTransport($transport)->billing->transactions(BillingActivity::FEES, 'c1');
 
         self::assertSame('GET', $transport->lastRequest()->method());
         self::assertSame('https://api.nocustpay.com/v1/billing/transactions?activity=fees&cursor=c1', $transport->lastRequest()->url());
@@ -85,7 +85,7 @@ final class BillingServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData(['threshold' => '25.000000', 'enabled' => false]);
 
-        $alert = (new Client('key', $transport))->billing->updateAlert(
+        $alert = Client::make('key')->withTransport($transport)->billing->updateAlert(
             UpdateLowBalanceAlertData::make()->withThreshold('25.00')->disable()
         );
 
@@ -100,7 +100,7 @@ final class BillingServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData(['checkout_url' => 'https://pay.nocustpay.com/checkout/tok'], 201);
 
-        $url = (new Client('key', $transport))->billing->topUp('50.00');
+        $url = Client::make('key')->withTransport($transport)->billing->topUp('50.00');
 
         self::assertSame('POST', $transport->lastRequest()->method());
         self::assertSame('https://api.nocustpay.com/v1/billing/top-ups', $transport->lastRequest()->url());

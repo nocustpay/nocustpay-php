@@ -19,7 +19,7 @@ final class BrandingServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData($this->branding());
 
-        $branding = (new Client('key', $transport))->branding->retrieve();
+        $branding = Client::make('key')->withTransport($transport)->branding->retrieve();
 
         self::assertSame('GET', $transport->lastRequest()->method());
         self::assertSame('https://api.nocustpay.com/v1/branding', $transport->lastRequest()->url());
@@ -38,7 +38,7 @@ final class BrandingServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData($this->branding());
 
-        (new Client('key', $transport))->branding->update(
+        Client::make('key')->withTransport($transport)->branding->update(
             UpdateBrandingData::make()->withPrimaryColor('#0f766e')->withSupportUrl(null)->removeLogo()
         );
 
@@ -54,7 +54,7 @@ final class BrandingServiceTest extends TestCase
         $logo = $this->temporaryFile('logo.webp', 'image-bytes');
         $transport = FakeTransport::respondingWithData($this->branding());
 
-        $branding = (new Client('key', $transport))->branding->uploadImages($icon, $logo);
+        $branding = Client::make('key')->withTransport($transport)->branding->uploadImages($icon, $logo);
 
         $request = $transport->lastRequest();
         self::assertSame('POST', $request->method());
@@ -76,7 +76,7 @@ final class BrandingServiceTest extends TestCase
         $logo = $this->temporaryFile('logo.jpg', 'image-bytes');
         $transport = FakeTransport::respondingWithData($this->branding());
 
-        (new Client('key', $transport))->branding->uploadImages(null, $logo);
+        Client::make('key')->withTransport($transport)->branding->uploadImages(null, $logo);
 
         self::assertCount(1, $transport->lastRequest()->files());
         self::assertSame('logo', $transport->lastRequest()->files()[0]->name());
@@ -89,14 +89,14 @@ final class BrandingServiceTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
 
-        (new Client('key', $transport))->branding->uploadImages(null, null);
+        Client::make('key')->withTransport($transport)->branding->uploadImages(null, null);
     }
 
     public function test_upload_images_rejects_a_missing_file(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
-        (new Client('key', new FakeTransport()))->branding->uploadImages(__DIR__ . '/missing.png');
+        Client::make('key')->withTransport(new FakeTransport())->branding->uploadImages(__DIR__ . '/missing.png');
     }
 
     /**

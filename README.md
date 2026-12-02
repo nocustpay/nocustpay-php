@@ -22,7 +22,7 @@ Create a checkout session and send the customer to its URL.
 use NoCustPay\Client;
 use NoCustPay\Data\CreateCheckoutSessionData;
 
-$client = new Client('your-api-key');
+$client = Client::make('your-api-key');
 
 $session = $client->checkoutSessions->create(
     CreateCheckoutSessionData::make('Jane Doe', 'jane@example.com', '25.00', 'USD')
@@ -327,13 +327,21 @@ try {
 }
 ```
 
+## Sandbox
+
+Pass `true` as the second argument to use the sandbox API with a sandbox API key. Sandbox payments use no real money.
+
+```php
+$client = Client::make('your-sandbox-api-key', true);
+```
+
 ## Transports
 
-The client uses `CurlTransport` by default. In WordPress, pass `WordPressTransport` to send requests through the WordPress HTTP API:
+The client uses `CurlTransport` by default. In WordPress, use `withTransport()` to send requests through the WordPress HTTP API. It returns a new client and leaves the original unchanged.
 
 ```php
 use NoCustPay\Client;
 use NoCustPay\Http\WordPressTransport;
 
-$client = new Client('your-api-key', new WordPressTransport());
+$client = Client::make('your-api-key')->withTransport(new WordPressTransport());
 ```

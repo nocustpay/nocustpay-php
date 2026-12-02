@@ -19,7 +19,7 @@ final class CustomerServiceTest extends TestCase
         $body = (string) json_encode(['data' => [$this->customer()], 'next_cursor' => 'c2']);
         $transport = FakeTransport::respondingWith(200, $body);
 
-        $page = (new Client('key', $transport))->customers->all('Ada', 'c1');
+        $page = Client::make('key')->withTransport($transport)->customers->all('Ada', 'c1');
 
         self::assertSame('GET', $transport->lastRequest()->method());
         self::assertSame('https://api.nocustpay.com/v1/customers?search=Ada&cursor=c1', $transport->lastRequest()->url());
@@ -31,7 +31,7 @@ final class CustomerServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWith(200, '{"data":[],"next_cursor":null}');
 
-        (new Client('key', $transport))->customers->all();
+        Client::make('key')->withTransport($transport)->customers->all();
 
         self::assertSame('https://api.nocustpay.com/v1/customers', $transport->lastRequest()->url());
     }
@@ -40,7 +40,7 @@ final class CustomerServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData($this->customer(), 201);
 
-        $customer = (new Client('key', $transport))->customers->create(
+        $customer = Client::make('key')->withTransport($transport)->customers->create(
             CreateCustomerData::make('Ada Lovelace', 'ada@example.com')
                 ->withPhone('+44 20 7946 0958')
                 ->withAddress('12 St James Square')
@@ -66,7 +66,7 @@ final class CustomerServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData($this->customer());
 
-        (new Client('key', $transport))->customers->retrieve('cus_1');
+        Client::make('key')->withTransport($transport)->customers->retrieve('cus_1');
 
         self::assertSame('GET', $transport->lastRequest()->method());
         self::assertSame(self::CUSTOMER_URL, $transport->lastRequest()->url());
@@ -76,7 +76,7 @@ final class CustomerServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData(['phone' => null] + $this->customer());
 
-        $customer = (new Client('key', $transport))->customers->update(
+        $customer = Client::make('key')->withTransport($transport)->customers->update(
             'cus_1',
             UpdateCustomerData::make()->withEmail('billing@lovelace.example')->withPhone(null)
         );
@@ -91,7 +91,7 @@ final class CustomerServiceTest extends TestCase
     {
         $transport = FakeTransport::respondingWith(204, '');
 
-        (new Client('key', $transport))->customers->delete('cus_1');
+        Client::make('key')->withTransport($transport)->customers->delete('cus_1');
 
         self::assertSame('DELETE', $transport->lastRequest()->method());
         self::assertSame(self::CUSTOMER_URL, $transport->lastRequest()->url());

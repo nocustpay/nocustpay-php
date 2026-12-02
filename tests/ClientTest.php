@@ -20,7 +20,7 @@ final class ClientTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData(['id' => 'p1']);
 
-        (new Client('key_123', $transport))->payments->retrieve('p1');
+        Client::make('key_123')->withTransport($transport)->payments->retrieve('p1');
 
         $headers = $transport->lastRequest()->headers();
         self::assertSame('Bearer key_123', $headers['Authorization']);
@@ -33,25 +33,46 @@ final class ClientTest extends TestCase
     {
         $transport = FakeTransport::respondingWithData(['cancelled' => 1, 'skipped' => 0]);
 
-        (new Client('key_123', $transport))->payments->cancel(['p1']);
+        Client::make('key_123')->withTransport($transport)->payments->cancel(['p1']);
 
         self::assertSame('application/json', $transport->lastRequest()->headers()['Content-Type']);
     }
 
-    public function test_it_always_calls_the_nocustpay_api(): void
+    public function test_it_calls_the_live_api_by_default(): void
     {
         $transport = FakeTransport::respondingWithData(['id' => 'p1']);
 
-        (new Client('key_123', $transport))->payments->retrieve('p1');
+        Client::make('key_123')->withTransport($transport)->payments->retrieve('p1');
 
         self::assertSame('https://api.nocustpay.com/v1/payments/p1', $transport->lastRequest()->url());
+    }
+
+    public function test_a_sandbox_client_calls_the_sandbox_api(): void
+    {
+        $transport = FakeTransport::respondingWithData(['id' => 'p1']);
+
+        Client::make('key_123', true)->withTransport($transport)->payments->retrieve('p1');
+
+        self::assertSame('https://api.sandbox.nocustpay.com/v1/payments/p1', $transport->lastRequest()->url());
+    }
+
+    public function test_with_transport_returns_a_new_client_and_leaves_the_original_alone(): void
+    {
+        $first = FakeTransport::respondingWithData(['id' => 'p1']);
+        $second = FakeTransport::respondingWithData(['id' => 'p1']);
+        $client = Client::make('key_123')->withTransport($first);
+
+        $client->withTransport($second)->payments->retrieve('p1');
+
+        self::assertCount(0, $first->requests());
+        self::assertCount(1, $second->requests());
     }
 
     public function test_path_ids_are_url_encoded(): void
     {
         $transport = FakeTransport::respondingWithData(['id' => 'a/b']);
 
-        (new Client('key_123', $transport))->payments->retrieve('a/b ?');
+        Client::make('key_123')->withTransport($transport)->payments->retrieve('a/b ?');
 
         self::assertSame('https://api.nocustpay.com/v1/payments/a%2Fb%20%3F', $transport->lastRequest()->url());
     }
@@ -67,7 +88,7 @@ final class ClientTest extends TestCase
 
         $this->expectException($exception);
 
-        (new Client('key_123', $transport))->payments->retrieve('p1');
+        Client::make('key_123')->withTransport($transport)->payments->retrieve('p1');
     }
 
     /**
@@ -93,7 +114,7 @@ final class ClientTest extends TestCase
         $transport = FakeTransport::respondingWith(422, self::VALIDATION_BODY);
 
         try {
-            (new Client('key_123', $transport))->payments->retrieve('p1');
+            Client::make('key_123')->withTransport($transport)->payments->retrieve('p1');
             self::fail('Expected a ValidationError.');
         } catch (ValidationError $error) {
             self::assertSame('The amount field is required.', $error->getMessage());
@@ -106,7 +127,7 @@ final class ClientTest extends TestCase
         $transport = FakeTransport::respondingWith(429, '{"message":"Too Many Attempts."}', ['Retry-After' => '42']);
 
         try {
-            (new Client('key_123', $transport))->billing->topUp('50.00');
+            Client::make('key_123')->withTransport($transport)->billing->topUp('50.00');
             self::fail('Expected RateLimited.');
         } catch (RateLimited $error) {
             self::assertSame(42, $error->retryAfter());
@@ -121,7 +142,7 @@ final class ClientTest extends TestCase
         $transport = FakeTransport::respondingWith(429, '{}', ['retry-after' => $retryAt]);
 
         try {
-            (new Client('key_123', $transport))->billing->topUp('50.00');
+            Client::make('key_123')->withTransport($transport)->billing->topUp('50.00');
             self::fail('Expected RateLimited.');
         } catch (RateLimited $error) {
             self::assertGreaterThanOrEqual(118, $error->retryAfter());
@@ -134,7 +155,7 @@ final class ClientTest extends TestCase
         $transport = FakeTransport::respondingWith(429, '{}');
 
         try {
-            (new Client('key_123', $transport))->billing->topUp('50.00');
+            Client::make('key_123')->withTransport($transport)->billing->topUp('50.00');
             self::fail('Expected RateLimited.');
         } catch (RateLimited $error) {
             self::assertNull($error->retryAfter());
@@ -146,7 +167,7 @@ final class ClientTest extends TestCase
         $transport = FakeTransport::respondingWith(503, 'down');
 
         try {
-            (new Client('secret_key_999', $transport))->payments->retrieve('p1');
+            Client::make('secret_key_999')->withTransport($transport)->payments->retrieve('p1');
             self::fail('Expected an ApiError.');
         } catch (ApiError $error) {
             self::assertSame(503, $error->status());
