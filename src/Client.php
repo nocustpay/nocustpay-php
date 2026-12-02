@@ -21,7 +21,7 @@ final class Client
 {
     public const VERSION = '1.0.0';
     private const LIVE_URL = 'https://api.nocustpay.com/v1';
-    private const SANDBOX_URL = 'https://api.sandbox.nocustpay.com/v1';
+    private const SANDBOX_URL = 'https://sandbox-api.nocustpay.com/v1';
 
     private string $apiKey;
 

@@ -53,7 +53,7 @@ final class ClientTest extends TestCase
 
         Client::make('key_123', true)->withTransport($transport)->payments->retrieve('p1');
 
-        self::assertSame('https://api.sandbox.nocustpay.com/v1/payments/p1', $transport->lastRequest()->url());
+        self::assertSame('https://sandbox-api.nocustpay.com/v1/payments/p1', $transport->lastRequest()->url());
     }
 
     public function test_with_transport_returns_a_new_client_and_leaves_the_original_alone(): void
