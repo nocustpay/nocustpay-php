@@ -43,19 +43,14 @@ final class Branding
         return $this->attributes->nullableString('logo_url');
     }
 
-    public function primaryColor(): ?string
+    public function logoDarkUrl(): ?string
     {
-        return $this->attributes->nullableString('primary_color');
+        return $this->attributes->nullableString('logo_dark_url');
     }
 
-    public function primaryForeground(): ?string
+    public function logoLightUrl(): ?string
     {
-        return $this->attributes->nullableString('primary_foreground');
-    }
-
-    public function backgroundColor(): ?string
-    {
-        return $this->attributes->nullableString('background_color');
+        return $this->attributes->nullableString('logo_light_url');
     }
 
     public function supportEmail(): ?string

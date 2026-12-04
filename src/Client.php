@@ -8,6 +8,7 @@ use NoCustPay\Http\CurlTransport;
 use NoCustPay\Http\Requester;
 use NoCustPay\Http\Transport;
 use NoCustPay\Service\BillingService;
+use NoCustPay\Service\AppearanceService;
 use NoCustPay\Service\BrandingService;
 use NoCustPay\Service\CheckoutSessionService;
 use NoCustPay\Service\CustomerService;
@@ -39,6 +40,8 @@ final class Client
 
     public BrandingService $branding;
 
+    public AppearanceService $appearance;
+
     public WebhookSecretService $webhookSecret;
 
     public ReportService $reports;
@@ -57,6 +60,7 @@ final class Client
         $this->customers = new CustomerService($requester);
         $this->wallets = new WalletService($requester);
         $this->branding = new BrandingService($requester);
+        $this->appearance = new AppearanceService($requester);
         $this->webhookSecret = new WebhookSecretService($requester);
         $this->reports = new ReportService($requester);
         $this->billing = new BillingService($requester);

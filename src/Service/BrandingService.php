@@ -27,9 +27,18 @@ final class BrandingService
         return Branding::fromArray($this->requester->patch('/branding', $changes->toArray()));
     }
 
-    public function uploadImages(?string $iconPath = null, ?string $logoPath = null): Branding
-    {
-        $files = array_filter(['icon' => $iconPath, 'logo' => $logoPath], static function (?string $path): bool {
+    public function uploadImages(
+        ?string $iconPath = null,
+        ?string $logoPath = null,
+        ?string $logoDarkPath = null,
+        ?string $logoLightPath = null
+    ): Branding {
+        $files = array_filter([
+            'icon' => $iconPath,
+            'logo' => $logoPath,
+            'logo_dark' => $logoDarkPath,
+            'logo_light' => $logoLightPath,
+        ], static function (?string $path): bool {
             return $path !== null;
         });
 

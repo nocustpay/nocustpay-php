@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace NoCustPay\Tests\Data;
 
 use NoCustPay\Data\InvoiceItemData;
+use NoCustPay\CheckoutFont;
+use NoCustPay\CornerStyle;
+use NoCustPay\Data\UpdateAppearanceData;
 use NoCustPay\Data\UpdateBrandingData;
 use NoCustPay\Data\UpdateCustomerData;
 use NoCustPay\Data\UpdateInvoiceData;
@@ -20,6 +23,7 @@ final class UpdateDataTest extends TestCase
         self::assertSame([], UpdateInvoiceData::make()->toArray());
         self::assertSame([], UpdateWalletData::make()->toArray());
         self::assertSame([], UpdateBrandingData::make()->toArray());
+        self::assertSame([], UpdateAppearanceData::make()->toArray());
         self::assertSame([], UpdateLowBalanceAlertData::make()->toArray());
     }
 
@@ -76,23 +80,43 @@ final class UpdateDataTest extends TestCase
     {
         $base = UpdateBrandingData::make();
         $changed = $base->withName(null)
-            ->withPrimaryColor('#000000')
-            ->withBackgroundColor(null)
             ->withSupportEmail(null)
             ->withSupportUrl('https://acme.example/help')
             ->removeIcon()
-            ->removeLogo();
+            ->removeLogo()
+            ->removeLogoDark()
+            ->removeLogoLight();
 
         self::assertSame([], $base->toArray());
         self::assertSame([
             'name' => null,
-            'primary_color' => '#000000',
-            'background_color' => null,
             'support_email' => null,
             'support_url' => 'https://acme.example/help',
             'remove_icon' => true,
             'remove_logo' => true,
+            'remove_logo_dark' => true,
+            'remove_logo_light' => true,
         ], $changed->toArray());
+    }
+
+    public function test_appearance_sends_only_set_fields_and_null_resets(): void
+    {
+        $base = UpdateAppearanceData::make();
+        $changed = $base->withColor('accent_color', '#0F766E')
+            ->withColor('panel_color', null)
+            ->withCornerStyle(CornerStyle::ROUND)
+            ->withFont(CheckoutFont::DM_SANS)
+            ->withGlow(false);
+
+        self::assertSame([], $base->toArray());
+        self::assertSame([
+            'accent_color' => '#0F766E',
+            'panel_color' => null,
+            'corner_style' => 'round',
+            'font' => 'dm-sans',
+            'glow' => false,
+        ], $changed->toArray());
+        self::assertSame(['corner_style' => null, 'font' => null, 'glow' => null], $base->withCornerStyle(null)->withFont(null)->withGlow(null)->toArray());
     }
 
     public function test_low_balance_alert_sends_only_set_fields(): void

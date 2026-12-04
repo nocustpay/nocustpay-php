@@ -18,16 +18,6 @@ final class UpdateBrandingData
         return $this->with('name', $name);
     }
 
-    public function withPrimaryColor(?string $color): self
-    {
-        return $this->with('primary_color', $color);
-    }
-
-    public function withBackgroundColor(?string $color): self
-    {
-        return $this->with('background_color', $color);
-    }
-
     public function withSupportEmail(?string $email): self
     {
         return $this->with('support_email', $email);
@@ -46,5 +36,15 @@ final class UpdateBrandingData
     public function removeLogo(): self
     {
         return $this->with('remove_logo', true);
+    }
+
+    public function removeLogoDark(): self
+    {
+        return $this->with('remove_logo_dark', true);
+    }
+
+    public function removeLogoLight(): self
+    {
+        return $this->with('remove_logo_light', true);
     }
 }
