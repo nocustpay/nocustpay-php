@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace NoCustPay\Http;
 
-use InvalidArgumentException;
 use NoCustPay\Client;
 use NoCustPay\Exception\ApiError;
 use NoCustPay\Exception\AuthenticationError;
@@ -65,28 +64,6 @@ final class Requester
     }
 
     /**
-     * @param array<string, string> $files
-     * @return array<mixed>
-     */
-    public function upload(string $path, array $files): array
-    {
-        if ($files === []) {
-            throw new InvalidArgumentException('Pass at least one file to upload.');
-        }
-
-        $parts = [];
-        foreach ($files as $name => $file) {
-            if (!is_file($file) || !is_readable($file)) {
-                throw new InvalidArgumentException(sprintf('The file "%s" cannot be read.', $file));
-            }
-
-            $parts[] = new FilePart($name, $file);
-        }
-
-        return $this->dataIn($this->send('POST', $path, null, $parts));
-    }
-
-    /**
      * @template T
      * @param array<string, mixed> $query
      * @param callable(array<mixed>): T $map
@@ -107,10 +84,9 @@ final class Requester
     }
 
     /**
-     * @param list<FilePart> $files
      * @return array<mixed>
      */
-    private function send(string $method, string $path, ?string $json = null, array $files = []): array
+    private function send(string $method, string $path, ?string $json = null): array
     {
         $headers = [
             'Authorization' => 'Bearer ' . $this->apiKey,
@@ -121,7 +97,7 @@ final class Requester
             $headers['Content-Type'] = 'application/json';
         }
 
-        $response = $this->transport->send(new Request($method, $this->baseUrl . $path, $headers, $json, $files));
+        $response = $this->transport->send(new Request($method, $this->baseUrl . $path, $headers, $json));
 
         return $this->decoded($response);
     }

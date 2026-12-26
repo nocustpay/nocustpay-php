@@ -4,17 +4,13 @@ declare(strict_types=1);
 
 namespace NoCustPay\Tests\Http;
 
-use NoCustPay\Http\FilePart;
 use NoCustPay\Http\Request;
 use NoCustPay\Http\WordPressTransport;
-use NoCustPay\Tests\CreatesTemporaryFiles;
 use PHPUnit\Framework\TestCase;
 use WordPressFunctions;
 
 final class WordPressTransportTest extends TestCase
 {
-    use CreatesTemporaryFiles;
-
     public static function setUpBeforeClass(): void
     {
         if (!function_exists('wp_remote_request')) {
@@ -42,29 +38,5 @@ final class WordPressTransportTest extends TestCase
         self::assertSame(200, $response->status());
         self::assertSame('3', $response->header('retry-after'));
         self::assertSame('a=1, b=2', $response->header('Set-Cookie'));
-    }
-
-    public function test_it_builds_a_multipart_body_for_files(): void
-    {
-        $path = $this->temporaryFile('icon.png', 'icon-bytes');
-
-        (new WordPressTransport())->send(new Request('POST', 'https://api.test/v1/branding/images', ['Accept' => 'application/json'], null, [
-            new FilePart('icon', $path),
-        ]));
-
-        $sent = WordPressFunctions::$lastRequest;
-        self::assertNotNull($sent);
-        $headers = $sent['arguments']['headers'];
-        self::assertIsArray($headers);
-        self::assertSame(1, preg_match('/^multipart\/form-data; boundary=(.+)$/', (string) $headers['Content-Type'], $match));
-        $boundary = $match[1];
-        self::assertSame(
-            '--' . $boundary . "\r\n"
-            . 'Content-Disposition: form-data; name="icon"; filename="' . basename($path) . "\"\r\n"
-            . "Content-Type: image/png\r\n\r\n"
-            . "icon-bytes\r\n"
-            . '--' . $boundary . "--\r\n",
-            $sent['arguments']['body']
-        );
     }
 }

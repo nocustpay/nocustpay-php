@@ -6,16 +6,13 @@ namespace NoCustPay\Tests\Http;
 
 use NoCustPay\Exception\NetworkError;
 use NoCustPay\Http\CurlTransport;
-use NoCustPay\Http\FilePart;
 use NoCustPay\Http\Request;
 use NoCustPay\Http\Response;
-use NoCustPay\Tests\CreatesTemporaryFiles;
 use NoCustPay\Tests\RunsLocalServer;
 use PHPUnit\Framework\TestCase;
 
 final class CurlTransportTest extends TestCase
 {
-    use CreatesTemporaryFiles;
     use RunsLocalServer;
 
     public static function setUpBeforeClass(): void
@@ -82,21 +79,6 @@ final class CurlTransportTest extends TestCase
 
         self::assertSame('POST', $echo['method']);
         self::assertSame('0', $echo['content_length']);
-    }
-
-    public function test_it_uploads_files_as_multipart(): void
-    {
-        $request = new Request('POST', $this->url('/200'), ['Authorization' => 'Bearer k'], null, [
-            new FilePart('icon', $this->temporaryFile('icon.png', 'icon-bytes')),
-            new FilePart('logo', $this->temporaryFile('logo.jpg', 'logo-bytes')),
-        ]);
-
-        $echo = $this->echoOf((new CurlTransport(5))->send($request));
-
-        self::assertSame('Bearer k', $echo['authorization']);
-        self::assertStringStartsWith('multipart/form-data; boundary=', (string) $echo['content_type']);
-        self::assertSame(['name' => 'icon.png', 'type' => 'image/png', 'contents' => 'icon-bytes'], $echo['files']['icon']);
-        self::assertSame(['name' => 'logo.jpg', 'type' => 'image/jpeg', 'contents' => 'logo-bytes'], $echo['files']['logo']);
     }
 
     public function test_it_raises_network_error_when_nothing_is_listening(): void

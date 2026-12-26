@@ -1,6 +1,6 @@
 # nocustpay-php
 
-PHP SDK for the NoCustPay crypto payment API. It covers every endpoint of the REST API: checkout sessions, payments, invoices, customers, wallets, branding, appearance, the webhook secret, reports and billing.
+PHP SDK for the NoCustPay crypto payment API. It covers every endpoint of the REST API: checkout sessions, payments, invoices, customers, wallets, the webhook secret, reports and billing.
 
 ## Requirements
 
@@ -195,62 +195,6 @@ $client->wallets->delete($wallet->id());
 
 Assets are `network:coin` keys such as `bsc:usdt`, `tron:usdt` or `bitcoin:btc`. A new wallet is active, with no fees and a `0.01` USD underpayment tolerance unless you set them. The wallet list is not paginated.
 
-## Branding
-
-```php
-use NoCustPay\Data\UpdateBrandingData;
-
-$branding = $client->branding->retrieve();
-
-$branding = $client->branding->update(
-    UpdateBrandingData::make()
-        ->withName('Acme Pay')
-        ->withSupportUrl(null)
-        ->removeLogoLight()
-);
-
-$branding = $client->branding->uploadImages(
-    '/path/to/icon.png',
-    '/path/to/logo.png',
-    '/path/to/logo-dark.png',
-    '/path/to/logo-light.png'
-);
-
-echo $branding->logoUrl(), ' ', $branding->logoDarkUrl(), ' ', $branding->logoLightUrl();
-```
-
-`uploadImages()` sends a multipart request with at least one file. Pass `null` for each image you keep. Every image is PNG, JPG or WebP:
-
-- the icon is up to 1 MB and at least 64 × 64 pixels;
-- each logo is up to 2 MB and at least 32 pixels high.
-
-The logo is used wherever no better version is set. The dark logo is shown on light backgrounds, such as the invoice page and PDF, and the light logo on dark ones, such as a dark checkout panel. Colours, corners and the font live in [Appearance](#appearance).
-
-## Appearance
-
-```php
-use NoCustPay\CheckoutFont;
-use NoCustPay\CornerStyle;
-use NoCustPay\Data\UpdateAppearanceData;
-
-$appearance = $client->appearance->retrieve();
-
-echo $appearance->color('accent_color'), ' ', $appearance->cornerStyle(), ' ', $appearance->font();
-
-$appearance = $client->appearance->update(
-    UpdateAppearanceData::make()
-        ->withColor('accent_color', '#0f766e')
-        ->withColor('panel_color', null)
-        ->withCornerStyle(CornerStyle::ROUND)
-        ->withFont(CheckoutFont::DM_SANS)
-        ->withGlow(false)
-);
-
-$isDefault = $appearance->color('accent_color') === $appearance->defaults()->color('accent_color');
-```
-
-Appearance styles the hosted checkout, the invoice page and the invoice PDF. `colors()` returns every colour by its key, such as `accent_color`, `panel_color` or `card_text_color`; the [API reference](https://nocustpay.com/docs/api/#appearance) lists them all. Colours are `#RRGGBB` or `#RRGGBBAA`, and `null` resets a colour or setting to its default. A colour you leave unset keeps its default until a colour it is based on changes: set `accent_color` and the buttons, tints and glow follow it.
-
 ## Webhook secret
 
 ```php
@@ -344,7 +288,7 @@ Every exception the API or the network causes extends `NoCustPay\Exception\NoCus
 
 Mistakes in your own input are caught before any request is sent, with standard PHP exceptions:
 
-- `InvalidArgumentException`: `CreateCheckoutSessionData::make()` got an amount that is not a plain non-negative decimal, or an unsupported currency (`Amount::format()` throws the same). `branding->uploadImages()` got no file, or a path that cannot be read.
+- `InvalidArgumentException`: `CreateCheckoutSessionData::make()` got an amount that is not a plain non-negative decimal, or an unsupported currency (`Amount::format()` throws the same).
 - `LogicException`: you tried to write to or unset a key on an `ApiObject`, which is read-only.
 
 ```php

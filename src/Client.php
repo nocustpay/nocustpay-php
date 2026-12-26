@@ -8,8 +8,6 @@ use NoCustPay\Http\CurlTransport;
 use NoCustPay\Http\Requester;
 use NoCustPay\Http\Transport;
 use NoCustPay\Service\BillingService;
-use NoCustPay\Service\AppearanceService;
-use NoCustPay\Service\BrandingService;
 use NoCustPay\Service\CheckoutSessionService;
 use NoCustPay\Service\CustomerService;
 use NoCustPay\Service\InvoiceService;
@@ -20,7 +18,7 @@ use NoCustPay\Service\WebhookSecretService;
 
 final class Client
 {
-    public const VERSION = '1.0.0';
+    public const VERSION = '2.0.0';
     private const LIVE_URL = 'https://api.nocustpay.com/v1';
     private const SANDBOX_URL = 'https://sandbox-api.nocustpay.com/v1';
 
@@ -37,10 +35,6 @@ final class Client
     public CustomerService $customers;
 
     public WalletService $wallets;
-
-    public BrandingService $branding;
-
-    public AppearanceService $appearance;
 
     public WebhookSecretService $webhookSecret;
 
@@ -59,8 +53,6 @@ final class Client
         $this->invoices = new InvoiceService($requester);
         $this->customers = new CustomerService($requester);
         $this->wallets = new WalletService($requester);
-        $this->branding = new BrandingService($requester);
-        $this->appearance = new AppearanceService($requester);
         $this->webhookSecret = new WebhookSecretService($requester);
         $this->reports = new ReportService($requester);
         $this->billing = new BillingService($requester);

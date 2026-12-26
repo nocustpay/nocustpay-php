@@ -15,20 +15,15 @@ final class Request
 
     private ?string $body;
 
-    /** @var list<FilePart> */
-    private array $files;
-
     /**
      * @param array<string, string> $headers
-     * @param list<FilePart> $files
      */
-    public function __construct(string $method, string $url, array $headers, ?string $body, array $files = [])
+    public function __construct(string $method, string $url, array $headers, ?string $body)
     {
         $this->method = $method;
         $this->url = $url;
         $this->headers = $headers;
         $this->body = $body;
-        $this->files = $files;
     }
 
     public function method(): string
@@ -52,13 +47,5 @@ final class Request
     public function body(): ?string
     {
         return $this->body;
-    }
-
-    /**
-     * @return list<FilePart>
-     */
-    public function files(): array
-    {
-        return $this->files;
     }
 }

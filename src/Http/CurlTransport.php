@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace NoCustPay\Http;
 
-use CURLFile;
 use NoCustPay\Exception\NetworkError;
 
 final class CurlTransport implements Transport
@@ -58,20 +57,8 @@ final class CurlTransport implements Transport
         return new Response($status, $body, $headers);
     }
 
-    /**
-     * @return array<string, CURLFile>|string|null
-     */
-    private function payloadOf(Request $request)
+    private function payloadOf(Request $request): ?string
     {
-        if ($request->files() !== []) {
-            $files = [];
-            foreach ($request->files() as $file) {
-                $files[$file->name()] = new CURLFile($file->path(), $file->mimeType(), $file->fileName());
-            }
-
-            return $files;
-        }
-
         if ($request->body() !== null) {
             return $request->body();
         }

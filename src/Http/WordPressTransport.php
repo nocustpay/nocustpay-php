@@ -17,21 +17,13 @@ final class WordPressTransport implements Transport
 
     public function send(Request $request): Response
     {
-        $headers = $request->headers();
-        $body = $request->body();
-        if ($request->files() !== []) {
-            $boundary = 'nocustpay-' . bin2hex(random_bytes(16));
-            $headers['Content-Type'] = 'multipart/form-data; boundary=' . $boundary;
-            $body = $this->multipartBodyOf($request->files(), $boundary);
-        }
-
         $arguments = [
             'method' => $request->method(),
-            'headers' => $headers,
+            'headers' => $request->headers(),
             'timeout' => $this->timeoutSeconds,
         ];
-        if ($body !== null) {
-            $arguments['body'] = $body;
+        if ($request->body() !== null) {
+            $arguments['body'] = $request->body();
         }
 
         $result = wp_remote_request($request->url(), $arguments);
@@ -45,27 +37,6 @@ final class WordPressTransport implements Transport
             wp_remote_retrieve_body($result),
             $this->headersOf($result)
         );
-    }
-
-    /**
-     * @param list<FilePart> $files
-     */
-    private function multipartBodyOf(array $files, string $boundary): string
-    {
-        $body = '';
-        foreach ($files as $file) {
-            $contents = @file_get_contents($file->path());
-            if ($contents === false) {
-                throw new NetworkError(sprintf('Could not read the file "%s".', $file->path()));
-            }
-
-            $body .= '--' . $boundary . "\r\n"
-                . 'Content-Disposition: form-data; name="' . $file->name() . '"; filename="' . addcslashes($file->fileName(), '"\\') . "\"\r\n"
-                . 'Content-Type: ' . $file->mimeType() . "\r\n\r\n"
-                . $contents . "\r\n";
-        }
-
-        return $body . '--' . $boundary . "--\r\n";
     }
 
     /**
