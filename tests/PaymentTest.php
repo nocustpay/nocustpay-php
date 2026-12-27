@@ -96,6 +96,7 @@ final class PaymentTest extends TestCase
     {
         return [
             [PaymentStatus::PENDING, 'isPending'],
+            [PaymentStatus::PARTIALLY_PAID, 'isPartiallyPaid'],
             [PaymentStatus::PAID, 'isPaid'],
             [PaymentStatus::OVERPAID, 'isOverpaid'],
             [PaymentStatus::UNDERPAID, 'isUnderpaid'],
@@ -113,6 +114,7 @@ final class PaymentTest extends TestCase
     {
         return [
             'isPending' => $payment->isPending(),
+            'isPartiallyPaid' => $payment->isPartiallyPaid(),
             'isPaid' => $payment->isPaid(),
             'isOverpaid' => $payment->isOverpaid(),
             'isUnderpaid' => $payment->isUnderpaid(),

@@ -85,6 +85,7 @@ final class CheckoutSessionServiceTest extends TestCase
 
         $checks = [
             'isPending' => $session->isPending(),
+            'isPartiallyPaid' => $session->isPartiallyPaid(),
             'isPaid' => $session->isPaid(),
             'isUnderpaid' => $session->isUnderpaid(),
             'isOverpaid' => $session->isOverpaid(),
@@ -103,6 +104,7 @@ final class CheckoutSessionServiceTest extends TestCase
     {
         return [
             [PaymentStatus::PENDING, 'isPending'],
+            [PaymentStatus::PARTIALLY_PAID, 'isPartiallyPaid'],
             [PaymentStatus::PAID, 'isPaid'],
             [PaymentStatus::UNDERPAID, 'isUnderpaid'],
             [PaymentStatus::OVERPAID, 'isOverpaid'],

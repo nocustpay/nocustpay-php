@@ -16,6 +16,11 @@ trait ChecksPaymentStatus
         return $this->status() === PaymentStatus::PENDING;
     }
 
+    public function isPartiallyPaid(): bool
+    {
+        return $this->status() === PaymentStatus::PARTIALLY_PAID;
+    }
+
     public function isPaid(): bool
     {
         return $this->status() === PaymentStatus::PAID;

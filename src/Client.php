@@ -18,7 +18,7 @@ use NoCustPay\Service\WebhookSecretService;
 
 final class Client
 {
-    public const VERSION = '2.0.0';
+    public const VERSION = '2.1.0';
     private const LIVE_URL = 'https://api.nocustpay.com/v1';
     private const SANDBOX_URL = 'https://sandbox-api.nocustpay.com/v1';
 

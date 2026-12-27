@@ -73,6 +73,8 @@ $payment = $event->payment();
 
 if ($payment->isPaid()) {
     // the full amount arrived
+} elseif ($payment->isPartiallyPaid()) {
+    // a part arrived and the checkout still asks for the rest: wait
 } elseif ($payment->isOverpaid() || $payment->isUnderpaid()) {
     // a different amount arrived
 } elseif ($payment->isExpired() || $payment->isCancelled()) {
@@ -98,7 +100,7 @@ $session = $client->checkoutSessions->retrieve($session->id());
 $session = $client->checkoutSessions->expire($session->id());
 ```
 
-The status is one of `pending`, `paid`, `underpaid`, `overpaid`, `expired` and `cancelled`. Check it with `isPending()`, `isPaid()`, `isUnderpaid()`, `isOverpaid()`, `isExpired()` and `isCancelled()`. Only a session that has not received a transfer can be expired.
+The status is one of `pending`, `partially_paid`, `paid`, `underpaid`, `overpaid`, `expired` and `cancelled`. Check it with `isPending()`, `isPartiallyPaid()`, `isPaid()`, `isUnderpaid()`, `isOverpaid()`, `isExpired()` and `isCancelled()`. Only a session that has not received a transfer can be expired.
 
 ## Payments
 
